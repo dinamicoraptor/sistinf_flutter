@@ -6,6 +6,7 @@ class Task {
   final DateTime createdAt;
   final DateTime? startTime;
   final DateTime? endTime;
+  final DateTime? notificationTime;
 
   Task({
     required this.id,
@@ -15,6 +16,7 @@ class Task {
     required this.createdAt,
     this.startTime,
     this.endTime,
+    this.notificationTime,
   });
 
   factory Task.fromGsheets(Map<String, dynamic> json) {
@@ -30,6 +32,9 @@ class Task {
       endTime: json['endTime'] != null && json['endTime'].toString().isNotEmpty
           ? DateTime.tryParse(json['endTime'])
           : null,
+      notificationTime: json['notificationTime'] != null && json['notificationTime'].toString().isNotEmpty
+          ? DateTime.tryParse(json['notificationTime'])
+          : null,
     );
   }
 
@@ -42,6 +47,7 @@ class Task {
       'createdAt': createdAt.toIso8601String(),
       'startTime': startTime?.toIso8601String() ?? '',
       'endTime': endTime?.toIso8601String() ?? '',
+      'notificationTime': notificationTime?.toIso8601String() ?? '',
     };
   }
 
@@ -53,6 +59,7 @@ class Task {
     DateTime? createdAt,
     DateTime? startTime,
     DateTime? endTime,
+    DateTime? notificationTime,
   }) {
     return Task(
       id: id ?? this.id,
@@ -62,7 +69,9 @@ class Task {
       createdAt: createdAt ?? this.createdAt,
       startTime: startTime ?? this.startTime,
       endTime: endTime ?? this.endTime,
+      notificationTime: notificationTime ?? this.notificationTime,
     );
   }
 }
+
 

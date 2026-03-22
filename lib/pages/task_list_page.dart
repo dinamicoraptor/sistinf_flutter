@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import '../services/sheets_api.dart';
+import '../services/notification_api.dart';
 import '../widgets/add_task_dialog.dart';
 
 class TaskListPage extends StatefulWidget {
@@ -56,6 +57,8 @@ class _TaskListPageState extends State<TaskListPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Error al añadir la tarea')),
       );
+    } else {
+      await NotificationApi.scheduleNotification(task);
     }
   }
 
@@ -117,25 +120,44 @@ class _TaskListPageState extends State<TaskListPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Error al borrar la tarea')),
       );
+    } else {
+      await NotificationApi.cancelNotification(task.id);
     }
   }
 
   void _showAddDialog() {
     showDialog(
       context: context,
-      builder: (ctx) => AddTaskDialog(onTaskAdded: _addTask),
+      builder: (ctx) => AddTaskDialog(onTaskSaved: _addTask),
+    );
+  }
+
+  void _showEditDialog(Task task) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AddTaskDialog(
+        taskToEdit: task,
+        onTaskSaved: (updatedTask) async {
+          await _updateTaskInStateAndSheet(updatedTask);
+          if (updatedTask.notificationTime != task.notificationTime) {
+            await NotificationApi.cancelNotification(task.id);
+            await NotificationApi.scheduleNotification(updatedTask);
+          }
+        },
+      ),
     );
   }
 
   Widget _buildTrailing(Task task) {
+    Widget stateWidget;
     if (task.startTime == null) {
-      return IconButton(
+      stateWidget = IconButton(
         icon: const Icon(Icons.play_arrow, color: Colors.green),
         onPressed: () => _startTask(task),
         tooltip: 'Iniciar tarea',
       );
     } else if (task.endTime == null) {
-      return IconButton(
+      stateWidget = IconButton(
         icon: const Icon(Icons.stop, color: Colors.red),
         onPressed: () => _stopTask(task),
         tooltip: 'Finalizar tarea',
@@ -146,11 +168,26 @@ class _TaskListPageState extends State<TaskListPage> {
       final hours = twoDigits(duration.inHours);
       final minutes = twoDigits(duration.inMinutes.remainder(60));
       final seconds = twoDigits(duration.inSeconds.remainder(60));
-      return Text(
-        '$hours:$minutes:$seconds',
-        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+      stateWidget = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+        child: Text(
+          '$hours:$minutes:$seconds',
+          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+        ),
       );
     }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        stateWidget,
+        IconButton(
+          icon: const Icon(Icons.edit, color: Colors.blue),
+          onPressed: () => _showEditDialog(task),
+          tooltip: 'Editar tarea',
+        ),
+      ],
+    );
   }
 
   @override

@@ -29,6 +29,7 @@ class SheetsApi {
           'createdAt',
           'startTime',
           'endTime',
+          'notificationTime',
         ]);
       }
     } catch (e) {
